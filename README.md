@@ -17,7 +17,7 @@
 
 ## html/js项目
 - boomchess：爆炸棋
-- Reversi：黑白棋（无人机）
+- Reversi：黑白棋（强化学习 ONNX 策略/价值网络 + JavaScript MCTS，支持人机及双人对弈）
 - ANN：神经网络拟合函数
 - Tank：幻影坦克
 - gravity：很简单的重力实现
