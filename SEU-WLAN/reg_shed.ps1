@@ -8,24 +8,10 @@ if (-not $WorkDir) {
 
 Write-Host "工作目录: $WorkDir" -ForegroundColor Cyan
 
-# 创建批处理文件作为包装器
-$BootBat = @"
-@echo off
-cd /d "$WorkDir"
-python "$WorkDir\onboot.py"
-"@
-
-$DailyBat = @"
-@echo off
-cd /d "$WorkDir"
-python "$WorkDir\daily.py"
-"@
-
-# 保存批处理文件
-$BootBatPath = "$WorkDir\run_onboot.bat"
-$DailyBatPath = "$WorkDir\run_daily.bat"
-$BootBat | Out-File -FilePath $BootBatPath -Encoding ASCII
-$DailyBat | Out-File -FilePath $DailyBatPath -Encoding ASCII
+$Python = Join-Path $WorkDir '.venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $Python -PathType Leaf)) {
+    throw "找不到 $Python，请先按 README 创建虚拟环境并安装依赖"
+}
 
 # ==============================================================================
 # 任务 1 & 2 共用的运行身份与规则（WifiAuth_OnBoot / WifiAuth_Daily）
@@ -51,7 +37,7 @@ $systemSettings = New-ScheduledTaskSettingsSet @systemSettingsParams
 # ==============================================================================
 # 任务 1：WifiAuth_OnBoot（开机 1 分钟后执行登录脚本）
 # ==============================================================================
-$bootAction = New-ScheduledTaskAction -Execute $BootBatPath -WorkingDirectory $WorkDir
+$bootAction = New-ScheduledTaskAction -Execute $Python -Argument 'onboot.py' -WorkingDirectory $WorkDir
 
 $bootTrigger = New-ScheduledTaskTrigger -AtStartup  # 系统启动时触发
 $bootTrigger.Delay = 'PT1M'                         # 延迟 1 分钟（等待网络就绪）
@@ -70,7 +56,7 @@ Register-ScheduledTask @bootTaskParams | Out-Null
 # ==============================================================================
 # 任务 2：WifiAuth_Daily（每天凌晨 4 点执行重置/续期脚本）
 # ==============================================================================
-$dailyAction = New-ScheduledTaskAction -Execute $DailyBatPath -WorkingDirectory $WorkDir
+$dailyAction = New-ScheduledTaskAction -Execute $Python -Argument 'daily.py' -WorkingDirectory $WorkDir
 
 $dailyTrigger = New-ScheduledTaskTrigger -Daily -At '04:00'  # 每天凌晨 4:00 触发
 
@@ -136,6 +122,6 @@ Register-ScheduledTask @wifiTaskParams | Out-Null
 
 
 Write-Host "定时任务创建成功！" -ForegroundColor Green
-Write-Host "  - 开机1分钟后: 执行 $BootBatPath" -ForegroundColor Yellow
-Write-Host "  - 每天凌晨4点: 执行 $DailyBatPath" -ForegroundColor Yellow
+Write-Host "  - 开机1分钟后: 执行 $Python onboot.py" -ForegroundColor Yellow
+Write-Host "  - 每天凌晨4点: 执行 $Python daily.py" -ForegroundColor Yellow
 Write-Host "  - 每10分钟: 无黑框执行 $WifiCheckScript" -ForegroundColor Yellow

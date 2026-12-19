@@ -1,7 +1,9 @@
 from dotenv import load_dotenv
 import os
+import time
 from datetime import datetime
-from SEU_WLAN import check_login, login
+from itertools import count
+from SEU_WLAN import login
 
 load_dotenv()
 
@@ -29,24 +31,17 @@ def log_message(msg, log_file=LOG_FILE):
         try:
             with open(log_file, 'a', encoding='utf-8') as f:
                 f.write(log_str + '\n')
-        except Exception as e:
+        except OSError as e:
             print(f"[WARN] 写入日志失败: {e}")
 
 def loop_login(log_file=LOG_FILE):
-    import sys
-    import time
-    retry_count = 0
-    while True:
-        if check_login(ACCOUNT):
-            sys.exit(0)
-        log_message(f"未连接校园网，尝试登录... (第 {retry_count + 1} 次)", log_file=log_file)
+    for attempt in count(1):
+        log_message(f"检查网络并按需登录... (第 {attempt} 次)", log_file)
         result = login(ACCOUNT, PASSWORD)
-        if result is not None and result.get("result") == "1":
-            log_message("登录成功！", log_file=log_file)
-            sys.exit(0)
-        else:
-            log_message(f"登录失败：{result}，{CHECK_INTERVAL}秒后重试", log_file=log_file)
-        retry_count += 1
+        if result["result"] == "1":
+            log_message(result["msg"], log_file)
+            return
+        log_message(f"登录失败：{result['msg']}，{CHECK_INTERVAL}秒后重试", log_file)
         time.sleep(CHECK_INTERVAL)
 
 if __name__ == "__main__":

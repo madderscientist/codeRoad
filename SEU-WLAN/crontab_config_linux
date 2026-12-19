@@ -1,8 +1,8 @@
 # 开机延迟1分钟后运行 onboot.py
-@reboot sleep 60 && cd /home/beshar/code/SEU-WLAN && /home/beshar/code/Raspi_Program/.venv/bin/python /home/beshar/code/SEU-WLAN/onboot.py
+@reboot sleep 60 && cd /home/beshar/code/SEU-WLAN && .venv/bin/python onboot.py
 
 # 每天凌晨4点运行 daily.py
-0 4 * * * cd /home/beshar/code/SEU-WLAN && /home/beshar/code/Raspi_Program/.venv/bin/python /home/beshar/code/SEU-WLAN/daily.py
+0 4 * * * cd /home/beshar/code/SEU-WLAN && .venv/bin/python daily.py
 
 # 每10分钟检查 Wi-Fi 开关；正常开启时不写日志，关闭时自动打开并记录（防并发）
 */10 * * * * /usr/bin/flock -n /tmp/wifi_check.lock sh -c '[ "$(/usr/bin/nmcli radio wifi)" = "enabled" ] || { /usr/sbin/rfkill unblock wifi 2>/dev/null; /usr/bin/nmcli radio wifi on && echo "[$(date "+\%F \%T")] Wi-Fi 曾关闭，已重新打开" || echo "[$(date "+\%F \%T")] 打开 Wi-Fi 失败"; } >> /home/beshar/code/SEU-WLAN/wifi_check.log 2>&1'

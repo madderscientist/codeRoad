@@ -1,3 +1,6 @@
 .env
+.venv/
+catch/
+__pycache__/
 *.log
 *.bat
